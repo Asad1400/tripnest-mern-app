@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { getUserDetails, loginUser, registerUser, resetUserPassword, userForgotPassword, verifyOTP } from "../controllers/auth.controller";
+import { getUserDetails, loginUser, refreshAccessToken, registerUser, resetUserPassword, userForgotPassword, verifyOTP } from "../controllers/auth.controller";
 import { isAuthenticated } from "../middlewares/isAuthenticated";
 
 const router: Router = Router();
@@ -78,7 +78,7 @@ const router: Router = Router();
  *       500:
  *         description: Internal server error
  */
-router.post("/user-registration", registerUser);
+router.post("/user-register", registerUser);
 
 /**
  * @swagger
@@ -308,6 +308,8 @@ router.post("/user-forgot-password", userForgotPassword);
  *         description: Internal server error
  */
 router.post("/verify-otp", verifyOTP);
+
+router.post('/refresh-access-token', refreshAccessToken);
 
 // PUT
 

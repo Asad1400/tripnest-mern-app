@@ -13,7 +13,7 @@ const app: express.Application = express();
 const port = process.env.PORT || 4000;
 
 app.use(cors({
-  origin: ['http://localhost:5173'],
+  origin: ['http://localhost:3000'],
   allowedHeaders: ['Content-Type', 'Authorization'],
   credentials: true,
 }));

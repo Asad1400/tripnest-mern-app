@@ -3,9 +3,10 @@ import { checkOTPRestrictions, generateAccessToken, generateRefreshToken, passwo
 import { prisma } from "../../packages/lib/prisma";
 import { ValidationError } from "../../packages/error-handler";
 import { setCookie } from "../utils/cookies/setCookies";
+import jwt from "jsonwebtoken";
 
 // @desc    Register User
-// @route   POST /api/v1/auth/register-user
+// @route   POST /api/v1/auth/user-register
 // @access  Public
 export const registerUser = async (req: Request, res: Response, next: NextFunction) => {
     try {
@@ -68,7 +69,7 @@ export const loginUser = async (req: Request, res: Response, next: NextFunction)
 export const userForgotPassword = async (req: Request, res: Response, next: NextFunction) => {
     try {
         const { email } = req.body;
-        if (!email) 
+        if (!email)
             return next(new ValidationError("Please enter a valid email"));
         const user = await prisma.user.findUnique({
             where: {
@@ -96,7 +97,7 @@ export const userForgotPassword = async (req: Request, res: Response, next: Next
 export const verifyOTP = async (req: Request, res: Response, next: NextFunction) => {
     try {
         const { email, otp } = req.body;
-        if (!email || !otp) 
+        if (!email || !otp)
             return next(new ValidationError("Missing required fields"));
         await validateOTP(email, otp);
         res.status(200).json({
@@ -134,10 +135,10 @@ export const resetUserPassword = async (req: Request, res: Response, next: NextF
                 password: hashedPassword,
             }
         }),
-        res.status(200).json({
-            success: true,
-            message: "Password Reset Successfully"
-        });
+            res.status(200).json({
+                success: true,
+                message: "Password Reset Successfully"
+            });
     }
     catch (error) {
         return next(error);
@@ -160,6 +161,35 @@ export const getUserDetails = async (req: Request, res: Response, next: NextFunc
             user: {
                 name: existingUser?.name
             }
+        })
+    }
+    catch (error) {
+        return next(error);
+    }
+}
+
+// @desc    Refresh Access Token ( User )
+// @route   POST /api/v1/auth/refresh-token
+// @access  Public
+export const refreshAccessToken = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        const refreshToken = req.cookies['refreshToken'] || req.headers.authorization?.split(' ')[1];
+        if (!refreshToken)
+            throw new ValidationError("Unauthorized! No Refresh Token");
+        const decoded = jwt.verify(refreshToken, process.env.REFRESH_TOKEN_SECRET as string) as { id: string, role: string };
+        if (!decoded || !decoded.id)
+            return new jwt.JsonWebTokenError("Forbidden! Invalid Refresh Token");
+        const account = await prisma.user.findUnique({
+            where: {
+                id: decoded.id,
+            }
+        })
+        if (!account)
+            return next(new ValidationError("User does not exist"));
+        const newAccessToken = generateAccessToken(decoded.id);
+        setCookie(res, "access_token", newAccessToken);
+        res.status(201).json({
+            success: true
         })
     }
     catch (error) {
